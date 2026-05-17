@@ -1,295 +1,402 @@
 # n8n-sistem-TelegramBot
 
-> Automação inteligente com Telegram, OpenAI e n8n — respondendo no mesmo formato da entrada.
+> Bot multimodal no Telegram criado com **n8n + OpenAI**, capaz de receber texto ou áudio e responder no mesmo formato da entrada.
 
 ---
 
 ## 📌 Visão Geral
 
-Este repositório documenta o projeto **n8n-sistem-TelegramBot**, uma automação criada no **n8n** que implementa um assistente inteligente no Telegram chamado **bot_aa**.
+Este repositório documenta o projeto **n8n-sistem-TelegramBot**, uma automação criada no **n8n** para implementar um assistente inteligente no Telegram, chamado **bot_aa**.
 
-O sistema combina automação visual, inteligência artificial, transcrição de áudio, geração de voz e roteamento condicional para entregar uma experiência multimodal: o bot identifica se a mensagem recebida é texto ou áudio e responde **sempre no mesmo formato da entrada**.
+O sistema combina:
+
+- **Telegram Bot** como canal de entrada e saída.
+- **n8n** como orquestrador visual do workflow.
+- **OpenAI Chat Model** para geração de respostas.
+- **Transcrição de áudio** para transformar voz em texto.
+- **Geração de áudio** para transformar respostas da IA em voz.
+- **Switches condicionais** para separar fluxos de texto e áudio.
+
+A principal lógica do projeto é simples:
+
+```txt
+Texto → IA → Resposta em texto
+Áudio → Transcrição → IA → Geração de áudio → Resposta em áudio
+```
+
+---
+
+## 🔐 Segurança do Workflow Exportado
+
+O workflow público deste repositório deve usar uma versão **sanitizada** do JSON exportado pelo n8n.
+
+Arquivo recomendado:
+
+```txt
+workflows/bot_aa_telegram_ai_PUBLIC_SANITIZED.json
+```
+
+Antes de publicar qualquer arquivo `.json` exportado do n8n, confira se ele **não contém**:
+
+- Tokens de bot do Telegram.
+- Chaves da OpenAI.
+- Credenciais reais.
+- IDs internos de credenciais.
+- Webhook IDs privados.
+- Instance IDs da sua instalação n8n.
+- Dados de execução ou `pinData` com mensagens reais.
+
+> Neste projeto, o JSON público foi preparado para manter a estrutura do workflow, mas substituir/remover informações sensíveis de credenciais e metadados internos.
 
 ---
 
 ## 🤖 Sobre o Projeto `bot_aa`
 
-![IMG](./sistem_n8n_bot_telegram.png)
-
-
-O `bot_aa` é um **workflow criado no n8n** que funciona como um assistente inteligente integrado ao Telegram.
+O `bot_aa` é um workflow no n8n que funciona como um assistente inteligente integrado ao Telegram.
 
 Ele aceita dois formatos de entrada:
 
-- **Mensagens de texto** → o bot processa com IA e responde em texto.
-- **Mensagens de áudio** → o bot transcreve, processa com IA, converte a resposta em áudio e responde em áudio.
+| Entrada do usuário | Processamento | Resposta do bot |
+|---|---|---|
+| Texto | Envia direto para o AI Agent | Texto |
+| Áudio | Transcreve o áudio, envia para o AI Agent e gera voz | Áudio |
 
-Essa lógica de espelhamento de formato é a característica central do projeto: a resposta sempre reflete o meio pelo qual o usuário se comunicou.
+A característica central do projeto é o **espelhamento do formato da entrada**: o usuário recebe a resposta no mesmo tipo de mídia que enviou.
 
 ---
 
 ## 🚀 O que é o n8n?
 
-O **n8n** é uma ferramenta open-source de automação de workflows que permite conectar sistemas, processar dados e executar ações entre diferentes serviços por meio de uma interface visual.
+O **n8n** é uma ferramenta de automação de workflows que permite conectar sistemas, processar dados e executar ações entre diferentes serviços por meio de uma interface visual.
 
-Com o n8n é possível:
+Com ele é possível:
 
-- Automatizar processos repetitivos sem escrever código do zero.
-- Integrar APIs, serviços SaaS, bancos de dados, plataformas de mensagens e ferramentas de IA.
-- Criar fluxos visuais onde cada etapa recebe, transforma e repassa dados para a próxima.
-- Orquestrar dados entre serviços que normalmente não se comunicam.
-- Adicionar lógica condicional, loops, tratamento de erros e chamadas a modelos de linguagem.
-
-O n8n segue uma abordagem **low-code**: é possível construir automações sofisticadas de forma visual, mas também permite expressões customizadas, código JavaScript e integração direta com APIs para cenários avançados.
+- Automatizar processos repetitivos.
+- Integrar APIs e ferramentas externas.
+- Criar fluxos visuais baseados em nodes.
+- Processar dados em formato JSON entre etapas.
+- Usar lógica condicional para criar caminhos diferentes.
+- Integrar modelos de IA em automações reais.
 
 ---
 
-## 🧠 Principais Conceitos do n8n
+## 🧠 Principais Conceitos Usados
 
 ### Workflow
-Um workflow é o fluxo de automação completo. Ele é composto por etapas conectadas que recebem, transformam e enviam dados. No n8n, cada workflow representa uma automação independente com seu próprio gatilho e sequência de ações.
+
+É o fluxo completo de automação. No projeto, o workflow começa com uma mensagem recebida no Telegram e termina com uma resposta enviada ao usuário.
 
 ### Node
-Um node é a unidade básica de execução dentro de um workflow. Cada node realiza uma função específica: iniciar o fluxo, buscar dados, chamar uma API, transformar informações, enviar mensagens ou executar lógica condicional.
+
+É cada bloco do n8n. Cada node executa uma função específica, como receber uma mensagem, buscar um arquivo, transcrever áudio ou enviar uma resposta.
 
 ### Trigger
-O trigger é o node que inicia um workflow. Ele reage a eventos externos — como uma mensagem recebida, uma requisição HTTP, um agendamento ou um webhook — e dispara a execução do fluxo.
+
+É o node que inicia o workflow. Neste projeto, o `Telegram Trigger` dispara o fluxo sempre que o bot recebe uma mensagem.
 
 ### Switch
-O Switch é um node de decisão condicional. Ele analisa os dados recebidos e direciona o fluxo para caminhos diferentes com base em regras, campos ou valores. É o equivalente visual de um `if/else` dentro da automação.
 
-### Integração
-Integrações são as conexões entre o n8n e serviços externos. O n8n suporta centenas de integrações nativas com plataformas como Telegram, Slack, Gmail, Google Sheets, bancos de dados, APIs REST e serviços de IA.
-
-### Execução
-A execução representa o processamento completo de um workflow a partir do trigger. Cada vez que o trigger é acionado, uma nova execução é iniciada e os nodes são processados conforme as conexões e regras definidas.
-
-### Dados JSON
-Os dados trafegam entre os nodes em formato estruturado, semelhante a JSON. Cada node pode acessar campos da entrada anterior, transformá-los e repassar o resultado ao próximo node.
-
-### API
-APIs permitem que o n8n se comunique com sistemas externos para buscar, enviar, atualizar ou processar informações. O node **HTTP Request** permite fazer chamadas a qualquer API usando métodos como GET, POST, PUT e DELETE.
-
-### Automação
-Automação no n8n significa substituir ações manuais e repetitivas por fluxos configurados que executam essas ações automaticamente com base em eventos e regras.
+É um node de decisão. Ele funciona como um `if/else`, separando o caminho do workflow conforme uma condição.
 
 ### AI Agent
-O AI Agent é um node especial do n8n que integra um modelo de linguagem ao workflow. Ele recebe texto como entrada, processa o contexto e gera respostas inteligentes usando um LLM conectado — como o OpenAI Chat Model.
+
+É o componente inteligente do fluxo. Ele recebe texto como entrada e gera uma resposta usando um modelo de linguagem.
+
+### Dados JSON
+
+Os dados trafegam entre nodes em formato estruturado. Expressões como `message.text`, `message.voice.file_id` e `message.chat.id` são usadas para acessar informações da mensagem recebida.
 
 ---
 
 ## 🏗️ Arquitetura do Workflow
 
-```
-        Telegram Trigger
-               ↓
-             Switch
-          ┌────┴────┐
-          ↓         ↓
-        Áudio      Texto
-          ↓         ↓
-       Get File   AI Agent
-          ↓         ↓
-      Transcribe  Switch1
-          ↓         ↓
-       AI Agent   Send Text Message
-          ↓
-        Switch1
-          ↓
-      Generate Audio
-          ↓
-      Send Audio File
-```
+```mermaid
+flowchart LR
+    A[Telegram Trigger] --> B{Switch: tipo de entrada}
 
-O workflow começa sempre no **Telegram Trigger**, que recebe qualquer mensagem enviada ao bot. O primeiro **Switch** identifica o tipo de entrada e divide o fluxo em dois caminhos independentes. Ambos os caminhos convergem no **AI Agent**, que processa a entrada em texto. Depois do AI Agent, o **Switch1** decide o formato final da resposta e direciona para o node de envio adequado.
+    B -->|Áudio| C[Get a file]
+    C --> D[Transcribe a recording]
+    D --> E[AI Agent]
+
+    B -->|Texto| E
+
+    M[OpenAI Chat Model] --> E
+
+    E --> F{Switch1: formato da resposta}
+
+    F -->|voice.file_id existe| G[Generate audio]
+    G --> H[Send an audio file]
+
+    F -->|voice.file_id não existe| I[Send a text message]
+```
 
 ---
 
 ## 🔊 Fluxo de Áudio
 
-Quando o usuário envia uma mensagem de voz, o seguinte fluxo é executado:
+Quando o usuário envia um áudio no Telegram:
 
-1. O usuário envia um áudio no Telegram.
-2. O **Telegram Trigger** recebe a mensagem com o arquivo de voz.
-3. O **Switch** identifica que a entrada contém um arquivo de áudio.
-4. O **Get a file** busca o arquivo de áudio enviado pelo usuário na API do Telegram.
-5. O **Transcribe a recording** converte o áudio em texto usando o serviço de transcrição da OpenAI.
-6. O **AI Agent** recebe o texto transcrito e gera uma resposta inteligente.
-7. O **OpenAI Chat Model** processa o contexto e produz a resposta textual.
-8. O **Switch1** verifica que a mensagem original era um áudio (`voice.file_id` presente).
-9. O **Generate audio** converte a resposta textual em um arquivo de áudio usando a OpenAI.
-10. O **Send an audio file** envia o áudio gerado de volta ao usuário no Telegram.
+1. O **Telegram Trigger** recebe a mensagem.
+2. O **Switch** identifica que existe `message.voice.file_id`.
+3. O node **Get a file** busca o arquivo de áudio no Telegram.
+4. O node **Transcribe a recording** converte o áudio em texto.
+5. O **AI Agent** recebe o texto transcrito.
+6. O **OpenAI Chat Model** gera uma resposta textual.
+7. O **Switch1** verifica que a mensagem original era áudio.
+8. O node **Generate audio** converte a resposta da IA em voz.
+9. O node **Send an audio file** envia o áudio de volta ao usuário.
+
+Fluxo conceitual:
+
+```txt
+Telegram Trigger
+→ Switch
+→ Get a file
+→ Transcribe a recording
+→ AI Agent
+→ Switch1
+→ Generate audio
+→ Send an audio file
+```
 
 ---
 
 ## 💬 Fluxo de Texto
 
-Quando o usuário envia uma mensagem de texto, o seguinte fluxo é executado:
+Quando o usuário envia texto no Telegram:
 
-1. O usuário envia uma mensagem de texto no Telegram.
-2. O **Telegram Trigger** recebe a mensagem.
-3. O **Switch** identifica que a entrada é uma mensagem de texto.
-4. O texto é enviado diretamente ao **AI Agent**.
-5. O **OpenAI Chat Model** gera a resposta textual.
-6. O **Switch1** verifica que a mensagem original não possui `voice.file_id`.
-7. O **Send a text message** envia a resposta em texto ao usuário no Telegram.
+1. O **Telegram Trigger** recebe a mensagem.
+2. O **Switch** identifica que não existe `message.voice.file_id`.
+3. A mensagem de texto é enviada diretamente ao **AI Agent**.
+4. O **OpenAI Chat Model** gera uma resposta textual.
+5. O **Switch1** confirma que a entrada original era texto.
+6. O node **Send a text message** envia a resposta em texto ao usuário.
+
+Fluxo conceitual:
+
+```txt
+Telegram Trigger
+→ Switch
+→ AI Agent
+→ Switch1
+→ Send a text message
+```
 
 ---
 
 ## 🔀 Lógica dos Switches
 
-O workflow utiliza dois nodes Switch com funções distintas.
+O workflow usa dois nodes `Switch`.
 
-### Switch — Roteamento de entrada
+### Primeiro Switch — entrada
 
-O primeiro Switch é responsável por separar o fluxo inicial com base no tipo de mensagem recebida. Ele verifica se a mensagem contém um arquivo de áudio ou é uma mensagem de texto simples e direciona o processamento para o caminho correto.
+Responsável por identificar se a mensagem recebida é áudio ou texto.
 
-### Switch1 — Roteamento de saída
+Condição de áudio:
 
-O Switch1 é responsável por decidir o **formato final da resposta**. Ele não analisa a saída do AI Agent, mas sim a mensagem original recebida pelo Telegram. A regra usada é:
+```js
+{{ $json.message.voice.file_id }}
+```
+
+- Se existe `message.voice.file_id`, o fluxo segue pelo caminho **Audio**.
+- Se não existe `message.voice.file_id`, o fluxo segue pelo caminho **Texto**.
+
+### Switch1 — saída
+
+Responsável por decidir o formato final da resposta com base na mensagem original do Telegram.
+
+Regra usada:
 
 ```js
 {{ $('Telegram Trigger').item.json.message.voice.file_id }}
 ```
 
-**Interpretação:**
+- Se `voice.file_id` existe, a resposta será enviada em **áudio**.
+- Se `voice.file_id` não existe, a resposta será enviada em **texto**.
 
-- Se `voice.file_id` **existe** → a mensagem original era um áudio → a resposta será enviada como **áudio**.
-- Se `voice.file_id` **não existe** → a mensagem original era texto → a resposta será enviada como **texto**.
-
-Essa lógica garante que o bot espelhe o formato de comunicação do usuário, independentemente do conteúdo gerado pelo AI Agent.
+Essa separação garante que o bot responda no mesmo formato usado pelo usuário.
 
 ---
 
 ## 🧩 Nodes Utilizados
 
-| Node | Função no projeto |
+| Node | Função |
 |---|---|
-| **Telegram Trigger** | Recebe mensagens enviadas pelo usuário no Telegram |
-| **Switch** | Separa o fluxo entre entradas de áudio e texto |
-| **Get a file** | Busca o arquivo de áudio enviado pelo usuário via API do Telegram |
-| **Transcribe a recording** | Transcreve o áudio recebido para texto usando OpenAI |
-| **AI Agent** | Processa a entrada textual com inteligência artificial |
-| **OpenAI Chat Model** | Modelo de linguagem conectado ao AI Agent para geração de respostas |
-| **Switch1** | Decide se a resposta final será enviada como texto ou áudio |
-| **Generate audio** | Converte a resposta textual do AI Agent em áudio usando OpenAI |
-| **Send an audio file** | Envia o arquivo de áudio gerado ao usuário no Telegram |
-| **Send a text message** | Envia a resposta em texto ao usuário no Telegram |
+| `Telegram Trigger` | Recebe mensagens enviadas ao bot no Telegram |
+| `Switch` | Separa o fluxo entre áudio e texto |
+| `Get a file` | Busca o arquivo de áudio enviado pelo Telegram |
+| `Transcribe a recording` | Transcreve áudio para texto usando OpenAI |
+| `AI Agent` | Processa o texto e gera uma resposta inteligente |
+| `OpenAI Chat Model` | Modelo de linguagem conectado ao AI Agent |
+| `Switch1` | Decide se a resposta final será texto ou áudio |
+| `Generate audio` | Converte a resposta textual em áudio |
+| `Send an audio file` | Envia o áudio gerado pelo Telegram |
+| `Send a text message` | Envia a resposta textual pelo Telegram |
 
 ---
 
-## 🧠 Papel do AI Agent
+## 🧠 Configuração do AI Agent
 
-O **AI Agent** é o núcleo inteligente do workflow `bot_aa`. Toda a lógica de processamento de linguagem natural passa por ele.
+O `AI Agent` recebe sempre texto.
 
-Características fundamentais do AI Agent neste projeto:
+No workflow, a entrada do agente usa a seguinte lógica:
 
-- Ele **sempre recebe texto** como entrada, independentemente do formato original da mensagem.
-- Para entradas em **texto**: recebe diretamente a mensagem enviada pelo usuário no Telegram.
-- Para entradas em **áudio**: recebe o texto gerado pela transcrição do arquivo de voz.
-- Ele gera uma **resposta textual** que será roteada pelo Switch1.
-- A resposta pode ser enviada como texto ou transformada em áudio pelo node Generate audio.
+```js
+{{ $('Telegram Trigger').item.json.message.text ?? $json.text }}
+```
 
-O AI Agent utiliza o **OpenAI Chat Model** como motor de linguagem, o que garante respostas coerentes, contextualizadas e em linguagem natural.
+Isso significa:
 
----
+- Se a mensagem original possui texto, usa o texto do Telegram.
+- Se a entrada veio de áudio, usa o texto gerado pela transcrição.
 
-## 🔗 Integrações Utilizadas
+O agente está configurado para responder de forma cordial, com respostas curtas e estilo conversacional.
 
-O projeto `bot_aa` integra as seguintes ferramentas, orquestradas pelo n8n:
+Modelo usado no workflow:
 
-| Integração | Papel no projeto |
-|---|---|
-| **Telegram** | Canal de entrada e saída de mensagens (texto e áudio) |
-| **n8n** | Orquestrador central de toda a automação |
-| **OpenAI Chat Model** | Geração de respostas inteligentes via LLM |
-| **Transcrição de áudio** | Conversão de mensagens de voz em texto (via OpenAI Whisper) |
-| **Geração de áudio** | Conversão da resposta textual em voz (via OpenAI TTS) |
-| **AI Agent** | Componente inteligente que centraliza o processamento da entrada |
+```txt
+gpt-4o-mini
+```
 
-O **n8n** atua como o orquestrador entre todas essas ferramentas: recebe eventos do Telegram, coordena as chamadas à OpenAI, aplica lógica condicional e devolve a resposta no formato correto.
+Voz usada na geração de áudio:
+
+```txt
+onyx
+```
 
 ---
 
-## 📦 Exemplos Conceituais de Execução
+## 📦 Workflow Exportado
+
+O workflow público deve ficar na pasta:
+
+```txt
+workflows/
+└── bot_aa_telegram_ai_PUBLIC_SANITIZED.json
+```
+
+### Como importar no n8n
+
+1. Abra o n8n.
+2. Clique em **Import workflow**.
+3. Selecione o arquivo `.json`.
+4. Configure suas próprias credenciais:
+   - Telegram API
+   - OpenAI API
+5. Revise os nodes que usam credenciais.
+6. Faça um teste com uma mensagem de texto.
+7. Faça um teste com uma mensagem de áudio.
+8. Ative o workflow apenas depois dos testes.
+
+---
+
+## 🧪 Exemplos de Execução
 
 ### Exemplo 1 — Entrada em texto
 
-> Usuário envia: *"Explique o que é n8n"*
+Usuário envia:
 
+```txt
+Explique o que é n8n
 ```
+
+Fluxo executado:
+
+```txt
 Telegram Trigger
-       ↓
-     Switch  (identifica: texto)
-       ↓
-    AI Agent  (recebe: "Explique o que é n8n")
-       ↓
-    Switch1  (voice.file_id ausente → texto)
-       ↓
-Send a text message
+→ Switch
+→ AI Agent
+→ Switch1
+→ Send a text message
 ```
 
-**Resultado:** o bot responde com uma mensagem de texto explicando o que é o n8n.
+Resultado:
+
+```txt
+O bot responde em texto.
+```
 
 ---
 
 ### Exemplo 2 — Entrada em áudio
 
-> Usuário envia um áudio perguntando: *"O que é automação?"*
+Usuário envia um áudio perguntando:
 
+```txt
+O que é automação?
 ```
+
+Fluxo executado:
+
+```txt
 Telegram Trigger
-       ↓
-     Switch  (identifica: áudio)
-       ↓
-    Get a file  (busca o arquivo de voz)
-       ↓
-Transcribe a recording  (converte áudio → "O que é automação?")
-       ↓
-    AI Agent  (recebe: "O que é automação?")
-       ↓
-    Switch1  (voice.file_id presente → áudio)
-       ↓
- Generate audio  (converte resposta textual em voz)
-       ↓
- Send an audio file
+→ Switch
+→ Get a file
+→ Transcribe a recording
+→ AI Agent
+→ Switch1
+→ Generate audio
+→ Send an audio file
 ```
 
-**Resultado:** o bot responde com um arquivo de áudio contendo a resposta gerada pela IA.
+Resultado:
+
+```txt
+O bot responde com um áudio.
+```
 
 ---
 
-## 📁 Estrutura Sugerida do Repositório
+## 📁 Estrutura Recomendada do Repositório
 
-```
+```txt
 n8n-sistem-TelegramBot/
-├── README.md          # Documentação principal do projeto
-├── docs/              # Documentação complementar e notas teóricas
-├── workflows/         # Arquivos exportados do n8n (.json)
-├── examples/          # Exemplos de uso e testes do bot
-├── notes/             # Anotações de estudo e referências
-└── assets/            # Imagens, diagramas e prints do workflow
+├── README.md
+├── workflows/
+│   └── bot_aa_telegram_ai_PUBLIC_SANITIZED.json
+├── docs/
+│   └── architecture.md
+├── examples/
+│   ├── text-flow.md
+│   └── audio-flow.md
+├── assets/
+│   ├── workflow-overview.png
+│   └── demo-bot-aa.gif
+└── notes/
+    └── n8n-concepts.md
 ```
 
-- `README.md` — documentação principal do projeto.
-- `docs/` — documentação complementar sobre conceitos do n8n.
-- `workflows/` — arquivos exportados do n8n para importação e reuso.
-- `examples/` — exemplos de interações e testes com o bot.
-- `notes/` — anotações de estudo, referências e aprendizados.
-- `assets/` — imagens, diagramas e capturas de tela do workflow no n8n.
+| Caminho | Finalidade |
+|---|---|
+| `README.md` | Documentação principal do projeto |
+| `workflows/` | Exportações `.json` do n8n |
+| `docs/` | Documentação complementar |
+| `examples/` | Exemplos de uso e testes |
+| `assets/` | Prints, diagramas e GIFs |
+| `notes/` | Anotações de estudo |
+
+---
+
+## ✅ Checklist antes de publicar no GitHub
+
+Antes de fazer commit:
+
+- [ ] Usar apenas o arquivo JSON sanitizado.
+- [ ] Remover tokens, chaves e credenciais reais.
+- [ ] Verificar se não há `pinData` com dados de usuários.
+- [ ] Remover `webhookId`, `instanceId`, `versionId` e IDs internos desnecessários.
+- [ ] Manter o workflow como `active: false`.
+- [ ] Adicionar instruções para configurar credenciais próprias.
+- [ ] Testar a importação do JSON em outro ambiente n8n.
 
 ---
 
 ## ✅ Conclusão
 
-O projeto **n8n-sistem-TelegramBot** demonstra na prática como o **n8n** pode ser usado para orquestrar automações inteligentes que combinam múltiplas ferramentas e formatos de comunicação.
+O projeto **n8n-sistem-TelegramBot** demonstra como o n8n pode orquestrar automações inteligentes conectando Telegram, OpenAI, transcrição de áudio, geração de voz e lógica condicional.
 
-Por meio de um workflow visual e bem estruturado, o `bot_aa` conecta o **Telegram** como canal de comunicação, a **OpenAI** como motor de inteligência e síntese de voz, e o **n8n** como orquestrador central de toda a lógica — incluindo transcrição de áudio, geração de resposta e roteamento condicional por formato.
-
-O resultado é um **assistente multimodal** capaz de compreender e responder tanto em texto quanto em voz, adaptando-se automaticamente ao formato escolhido pelo usuário.
-
-O `bot_aa` é um exemplo concreto de como automação, IA e integração de serviços podem ser combinadas de forma elegante e funcional para criar experiências inteligentes em canais de mensageria — sem a necessidade de uma infraestrutura complexa ou código extenso.
+O `bot_aa` é um exemplo prático de **automação multimodal com IA**, permitindo que um usuário converse com um bot por texto ou voz e receba respostas no mesmo formato da entrada.
 
 ---
 
-> Projeto desenvolvido com [n8n](https://n8n.io) · Powered by [OpenAI](https://openai.com) · Canal via [Telegram Bot API](https://core.telegram.org/bots/api)
+> Projeto desenvolvido com n8n, Telegram Bot API e OpenAI.
