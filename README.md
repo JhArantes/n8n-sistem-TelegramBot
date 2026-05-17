@@ -14,6 +14,9 @@ O sistema combina automação visual, inteligência artificial, transcrição de
 
 ## 🤖 Sobre o Projeto `bot_aa`
 
+![IMG](./sistem_n8n_bot_telegram.png)
+
+
 O `bot_aa` é um **workflow criado no n8n** que funciona como um assistente inteligente integrado ao Telegram.
 
 Ele aceita dois formatos de entrada:
