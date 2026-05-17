@@ -24,6 +24,8 @@ Texto → IA → Resposta em texto
 Áudio → Transcrição → IA → Geração de áudio → Resposta em áudio
 ```
 
+![IMG](./sistem_n8n_bot_telegram.png)
+
 ---
 
 ## 🔐 Segurança do Workflow Exportado
